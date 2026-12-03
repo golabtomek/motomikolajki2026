@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { getServerClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/types";
@@ -14,8 +13,6 @@ function parseCapacity(v: unknown) {
 
 function done(error?: { message: string } | null): Result {
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/admin");
-  revalidatePath("/");
   return { ok: true };
 }
 

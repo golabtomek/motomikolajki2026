@@ -1,9 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, Card, ErrorText, Input, Label } from "@/components/ui";
 import type { Profile, Role } from "@/lib/types";
 import { createUser, deleteUser, setUserPassword } from "./actions";
+import { safe } from "./safe";
 
 export function AdminUsers({ users, meId }: { users: Profile[]; meId: string }) {
   return (
@@ -19,6 +21,7 @@ export function AdminUsers({ users, meId }: { users: Profile[]; meId: string }) 
 }
 
 function UserRow({ user, isMe }: { user: Profile; isMe: boolean }) {
+  const router = useRouter();
   const [pwOpen, setPwOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
@@ -54,8 +57,9 @@ function UserRow({ user, isMe }: { user: Profile; isMe: boolean }) {
               if (confirm(`Usunąć konto „${user.login}”? Ta osoba zostanie wylogowana i nie będzie mogła klikać.`)) {
                 start(async () => {
                   setError(undefined);
-                  const res = await deleteUser(user.id);
+                  const res = await safe(() => deleteUser(user.id));
                   if (!res.ok) setError(res.error);
+                  else router.refresh();
                 });
               }
             }}
@@ -71,7 +75,7 @@ function UserRow({ user, isMe }: { user: Profile; isMe: boolean }) {
             e.preventDefault();
             start(async () => {
               setError(undefined);
-              const res = await setUserPassword(user.id, password);
+              const res = await safe(() => setUserPassword(user.id, password));
               if (!res.ok) setError(res.error);
               else {
                 setPassword("");
@@ -93,6 +97,7 @@ function UserRow({ user, isMe }: { user: Profile; isMe: boolean }) {
 }
 
 function NewUser() {
+  const router = useRouter();
   const [login, setLogin] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
@@ -111,9 +116,10 @@ function NewUser() {
           start(async () => {
             setError(undefined);
             setInfo(undefined);
-            const res = await createUser({ login, display_name: displayName, password, role });
+            const res = await safe(() => createUser({ login, display_name: displayName, password, role }));
             if (!res.ok) setError(res.error);
             else {
+              router.refresh();
               setInfo(`Utworzono konto „${login.trim().toLowerCase()}”.`);
               setLogin("");
               setDisplayName("");

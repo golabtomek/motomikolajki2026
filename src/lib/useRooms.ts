@@ -26,6 +26,7 @@ export function useLiveRooms(initial: Room[]) {
     const channel = supabase
       .channel("rooms-list")
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, (payload) => {
+        try {
         if (payload.eventType === "DELETE") {
           const id = (payload.old as { id?: string }).id;
           setRooms((prev) => prev.filter((r) => r.id !== id));
@@ -34,10 +35,14 @@ export function useLiveRooms(initial: Room[]) {
         const next = payload.new as Room;
         setRooms((prev) => {
           const existing = prev.find((r) => r.id === next.id);
-          if (existing && existing.version > next.version) return prev;
+          if (existing && Number(existing.version) > Number(next.version)) return prev;
           const others = prev.filter((r) => r.id !== next.id);
-          return sortRooms([...others, next]);
+          return sortRooms([...others, { ...next, version: Number(next.version) }]);
         });
+        } catch (e) {
+          console.error("Błąd aktualizacji na żywo", e);
+          refetch();
+        }
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {

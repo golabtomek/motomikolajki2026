@@ -6,6 +6,7 @@ import { Button, Card, ErrorText, Input, Label, occupancyTone, toneClasses } fro
 import { useLiveRooms } from "@/lib/useRooms";
 import type { Room } from "@/lib/types";
 import { createRoom, deleteRoom, resetRoom, updateRoom, type Result } from "./actions";
+import { safe } from "./safe";
 
 export function AdminRooms({ initialRooms }: { initialRooms: Room[] }) {
   const { rooms, refetch } = useLiveRooms(initialRooms);
@@ -48,7 +49,7 @@ function RoomRow({ room, onChanged }: { room: Room; onChanged: () => void }) {
   const run = (fn: () => Promise<Result>, after?: () => void) =>
     start(async () => {
       setError(undefined);
-      const res = await fn();
+      const res = await safe(fn);
       if (!res.ok) setError(res.error);
       else {
         after?.();
@@ -142,7 +143,7 @@ function NewRoom({ nextOrder, onCreated }: { nextOrder: number; onCreated: () =>
           e.preventDefault();
           start(async () => {
             setError(undefined);
-            const res = await createRoom({ name, capacity: Number(capacity), sort_order: nextOrder });
+            const res = await safe(() => createRoom({ name, capacity: Number(capacity), sort_order: nextOrder }));
             if (!res.ok) setError(res.error);
             else {
               setName("");
